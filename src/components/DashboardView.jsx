@@ -128,13 +128,15 @@ export function DashboardView({
           onClick={() => onNavigate('expenses')}
         >
           <div className="kpi-top">
-            <span className="kpi-label">Urgency Reserve</span>
+            <span className="kpi-label">Savings</span>
+            <span className="pill blue mono">
+              Fixed {formatINR(snapshot.lockedSalarySavings)}
+            </span>
           </div>
-          <div className="kpi-value mono">{formatINR(snapshot.lockedSalarySavings)}</div>
+          <div className="kpi-value mono">{formatINR(snapshot.totalSavingsWithExpenses)}</div>
           <div className="kpi-meta">
-            + Saved from expenses{' '}
-            <strong className="mono">{formatINR(snapshot.savedFromExpenses)}</strong> ={' '}
-            <strong className="mono">{formatINR(snapshot.totalSavingsWithExpenses)}</strong>
+            From unspent expenses:{' '}
+            <strong className="mono">{formatINR(snapshot.savedFromExpenses)}</strong>
           </div>
         </div>
 
