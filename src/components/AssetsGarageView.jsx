@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { addDaysISO, formatINR, getTodayISO } from '../utils/finance';
+import { CustomDatePicker } from './CustomDatePicker';
 import { CustomSelect } from './CustomSelect';
 import { Icon } from './Icons';
 
@@ -115,13 +116,7 @@ export function AssetsGarageView({
 
             <div className="field">
               <label>Next Service / Renewal Date</label>
-              <input
-                className="input mono"
-                type="date"
-                value={nextServiceDate}
-                onChange={(e) => setNextServiceDate(e.target.value)}
-                required
-              />
+              <CustomDatePicker value={nextServiceDate} onChange={setNextServiceDate} />
             </div>
 
             <div className="field">

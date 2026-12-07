@@ -128,15 +128,13 @@ export function DashboardView({
           onClick={() => onNavigate('expenses')}
         >
           <div className="kpi-top">
-            <span className="kpi-label">Saved Monthly</span>
-            <span className="pill blue">
-              Fixed {formatINR(snapshot.targets.savings)}
-            </span>
+            <span className="kpi-label">Urgency Reserve</span>
           </div>
-          <div className="kpi-value mono">{formatINR(snapshot.totalSavingsWithExpenses)}</div>
+          <div className="kpi-value mono">{formatINR(snapshot.lockedSalarySavings)}</div>
           <div className="kpi-meta">
-            From unspent expenses:{' '}
-            <strong className="mono">{formatINR(snapshot.savedFromExpenses)}</strong>
+            + Saved from expenses{' '}
+            <strong className="mono">{formatINR(snapshot.savedFromExpenses)}</strong> ={' '}
+            <strong className="mono">{formatINR(snapshot.totalSavingsWithExpenses)}</strong>
           </div>
         </div>
 
@@ -153,6 +151,97 @@ export function DashboardView({
           <div className="kpi-meta">
             Liquid {formatINR(accountsSnapshot.totalAssets)} • Card{' '}
             {formatINR(accountsSnapshot.totalCardBalance)}
+          </div>
+        </div>
+      </div>
+
+      {/* Dedicated Locked Urgency Savings Card */}
+      <div
+        className="card"
+        style={{
+          background: 'linear-gradient(135deg, var(--brand-blue-soft) 0%, var(--bg-surface) 75%)',
+          borderColor: 'rgba(37, 99, 235, 0.28)',
+        }}
+      >
+        <div className="card-header" style={{ marginBottom: 12 }}>
+          <div>
+            <h2 className="card-title">Emergency Savings (Urgency Fund)</h2>
+            <p className="card-subtitle">
+              Reserved monthly from your {formatINR(snapshot.netSalary)} salary for emergencies.
+            </p>
+          </div>
+          <span className="pill blue mono">Urgency Fund</span>
+        </div>
+
+        <div className="grid-4">
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-blue)' }}>
+              MONTHLY LOCKED SAVINGS
+            </div>
+            <div
+              className="mono"
+              style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--brand-blue)', marginTop: 2 }}
+            >
+              {formatINR(snapshot.lockedSalarySavings)}
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              SAVED FROM EXPENSES
+            </div>
+            <div className="mono" style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: 2 }}>
+              {formatINR(snapshot.savedFromExpenses)}
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
+              TOTAL MONTHLY SAVINGS
+            </div>
+            <div
+              className="mono"
+              style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--brand-primary)', marginTop: 2 }}
+            >
+              {formatINR(snapshot.totalSavingsWithExpenses)}
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              1-YEAR EMERGENCY RESERVE
+            </div>
+            <div className="mono" style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: 2 }}>
+              {formatINR(snapshot.lockedSalarySavings * 12)}
+            </div>
           </div>
         </div>
       </div>

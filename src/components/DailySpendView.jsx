@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatINR, getTodayISO } from '../utils/finance';
 import { DailySpendBarChart } from './Charts';
+import { CustomDatePicker } from './CustomDatePicker';
 import { CustomSelect } from './CustomSelect';
 import { Icon } from './Icons';
 
@@ -263,13 +264,7 @@ export function DailySpendView({
             <div className="form-grid">
               <div className="field">
                 <label>Date</label>
-                <input
-                  className="input mono"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
+                <CustomDatePicker value={date} onChange={setDate} />
               </div>
               <div className="field">
                 <label>Amount (₹)</label>

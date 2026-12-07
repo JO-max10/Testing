@@ -7,6 +7,7 @@ import {
   getTodayISO,
   RECHARGE_CYCLES,
 } from '../utils/finance';
+import { CustomDatePicker } from './CustomDatePicker';
 import { CustomSelect } from './CustomSelect';
 import { Icon } from './Icons';
 
@@ -208,7 +209,7 @@ export function ExpensesRechargesView({
           <span className="kpi-label">Saved Monthly</span>
           <div className="kpi-value mono">{formatINR(snapshot.totalSavingsWithExpenses)}</div>
           <span className="kpi-meta">
-            Fixed {formatINR(snapshot.targets.savings)} + From Expenses{' '}
+            Locked {formatINR(snapshot.lockedSalarySavings)} + From Expenses{' '}
             {formatINR(snapshot.savedFromExpenses)}
           </span>
         </div>
@@ -516,21 +517,11 @@ export function ExpensesRechargesView({
               </div>
               <div className="field">
                 <label>Recharged Date</label>
-                <input
-                  className="input mono"
-                  type="date"
-                  value={rcStartDate}
-                  onChange={(e) => handleRcStartChange(e.target.value)}
-                />
+                <CustomDatePicker value={rcStartDate} onChange={handleRcStartChange} />
               </div>
               <div className="field">
                 <label>Last Day (Auto-Calculated)</label>
-                <input
-                  className="input mono"
-                  type="date"
-                  value={rcNextDate}
-                  onChange={(e) => setRcNextDate(e.target.value)}
-                />
+                <CustomDatePicker value={rcNextDate} onChange={setRcNextDate} />
               </div>
             </div>
             <button type="submit" className="btn btn-primary" style={{ marginTop: 10, width: '100%' }}>
@@ -599,12 +590,9 @@ export function ExpensesRechargesView({
                         </div>
                         <div className="field">
                           <label>Start Date</label>
-                          <input
-                            className="input mono"
-                            type="date"
+                          <CustomDatePicker
                             value={editRc.startDate}
-                            onChange={(e) => {
-                              const sd = e.target.value;
+                            onChange={(sd) => {
                               setEditRc((prev) => ({
                                 ...prev,
                                 startDate: sd,
@@ -617,12 +605,10 @@ export function ExpensesRechargesView({
                         </div>
                         <div className="field">
                           <label>Last Day</label>
-                          <input
-                            className="input mono"
-                            type="date"
+                          <CustomDatePicker
                             value={editRc.nextRenewalDate}
-                            onChange={(e) =>
-                              setEditRc({ ...editRc, nextRenewalDate: e.target.value })
+                            onChange={(val) =>
+                              setEditRc({ ...editRc, nextRenewalDate: val })
                             }
                           />
                         </div>

@@ -208,6 +208,9 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     : 0;
   const splitBase = baseSalaryAmount + pocketCashSplitAdd;
 
+  // Locked Emergency Savings (always calculated from full Monthly Salary — never touched for expenses)
+  const lockedSalarySavings = Math.round((netSalary * rawSavings) / totalRatio);
+
   // Automatic 50 / 30 / 20 Rupee Targets from Split Base (Monthly Salary or Edited Remaining Salary + Optional Pocket Cash)
   const targets = {
     needs: Math.round((splitBase * rawNeeds) / totalRatio), // 50%: EMI, Loan, Rent, Shopping, Recharges
@@ -370,8 +373,8 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
   const unusedFiftyToSavings = Math.max(0, fiftyRemaining);
   const unusedThirtyToSavings = Math.max(0, targets.wants - bucketTotals.wants);
   const savedFromExpenses = unusedFiftyToSavings + unusedThirtyToSavings;
-  const effectiveMonthlySavings = targets.savings + unusedFiftyToSavings;
-  const totalSavingsWithExpenses = targets.savings + savedFromExpenses;
+  const effectiveMonthlySavings = lockedSalarySavings + unusedFiftyToSavings;
+  const totalSavingsWithExpenses = lockedSalarySavings + savedFromExpenses;
 
   const totalFixedExpensesOnly =
     groupTotals.emi +
@@ -456,6 +459,7 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     daysDivisor,
     ratios,
     targets,
+    lockedSalarySavings,
     bucketTotals,
     fiftyRemaining,
     isFiftyOverBudget,

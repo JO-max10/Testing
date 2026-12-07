@@ -99,7 +99,7 @@ export function OverviewView({
       : Math.round((displaySal * snapshot.ratios.wants) / 100);
   const twentyBaseAmt =
     snapshot.netSalary > 0 && !editingSalary
-      ? snapshot.targets.savings
+      ? snapshot.lockedSalarySavings
       : Math.round((displaySal * snapshot.ratios.savings) / 100);
   const dailyAmt =
     snapshot.netSalary > 0 && !editingSalary
@@ -132,7 +132,14 @@ export function OverviewView({
       {/* Saved Monthly Salary & Live Remaining Balances */}
       <div className="card">
         <div className="card-header" style={{ marginBottom: 14 }}>
-          <h2 className="card-title">Monthly Salary</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <h2 className="card-title">Monthly Salary</h2>
+            {snapshot.netSalary > 0 && !editingSalary && (
+              <span className="pill blue mono">
+                Locked Urgency Savings: {formatINR(twentyBaseAmt)}
+              </span>
+            )}
+          </div>
           {snapshot.netSalary > 0 && !editingSalary && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {snapshot.usingRemainingPlan && (
@@ -713,33 +720,28 @@ export function OverviewView({
               }}
             >
               <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--brand-blue)' }}>
-                AMOUNT SAVED MONTHLY
+                EMERGENCY SAVINGS (URGENCY FUND)
               </div>
               <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 800 }}>
-                {formatINR(
-                  snapshot.netSalary > 0 && !editingSalary
-                    ? snapshot.totalSavingsWithExpenses
-                    : twentyBaseAmt
-                )}
+                {formatINR(twentyBaseAmt)}
               </div>
               {snapshot.netSalary > 0 ? (
                 <>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    Fixed Salary Savings:{' '}
-                    <strong className="mono">{formatINR(twentyBaseAmt)}</strong>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Reserved for emergencies
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    Saved From Expenses:{' '}
+                    + Saved From Expenses:{' '}
                     <strong className="mono">{formatINR(snapshot.savedFromExpenses)}</strong>
                   </div>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--brand-blue)' }}>
-                    Bills left {formatINR(snapshot.unusedFiftyToSavings)} + Personal left{' '}
-                    {formatINR(snapshot.unusedThirtyToSavings)}
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--brand-blue)' }}>
+                    = Total Monthly Saved:{' '}
+                    <span className="mono">{formatINR(snapshot.totalSavingsWithExpenses)}</span>
                   </div>
                 </>
               ) : (
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  Fixed savings &amp; unspent expense savings
+                  Locked urgency reserve &amp; unspent expense savings
                 </div>
               )}
             </div>

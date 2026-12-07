@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatINR, getTodayISO, parseBankStatementCSV } from '../utils/finance';
+import { CustomDatePicker } from './CustomDatePicker';
 import { CustomSelect } from './CustomSelect';
 import { Icon } from './Icons';
 
@@ -293,13 +294,7 @@ export function SalaryAccountView({
               </div>
               <div className="field">
                 <label>Date</label>
-                <input
-                  className="input mono"
-                  type="date"
-                  value={trDate}
-                  onChange={(e) => setTrDate(e.target.value)}
-                  required
-                />
+                <CustomDatePicker value={trDate} onChange={setTrDate} />
               </div>
             </div>
 
