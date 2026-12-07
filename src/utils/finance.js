@@ -194,28 +194,22 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     cashOpening + cashIncomes + cashTransfersIn - allTimeCashExpenses - cashTransfersOut;
 
   const includePocketCashInSplit = Boolean(state.salary?.includePocketCashInSplit);
-  const remainingPlan = state.salary?.remainingPlan || null;
-  const baseSalaryAmount =
-    remainingPlan && Number(remainingPlan.baseAmount) > 0
-      ? Number(remainingPlan.baseAmount)
-      : netSalary;
   const cashBeforeExpenses = Math.max(
     0,
     cashOpening + cashIncomes + cashTransfersIn - cashTransfersOut
   );
-  const pocketCashSplitAdd = includePocketCashInSplit
-    ? Math.max(0, Number(remainingPlan?.cashAtEdit ?? cashBeforeExpenses) || 0)
-    : 0;
-  const splitBase = baseSalaryAmount + pocketCashSplitAdd;
+  const pocketCashSplitAdd = includePocketCashInSplit ? cashBeforeExpenses : 0;
+  const splitBase = netSalary + pocketCashSplitAdd;
 
-  // Locked Emergency Savings (always calculated from full Monthly Salary — never touched for expenses)
+  // Locked Savings (20% of Monthly Salary — set aside first before spending)
   const lockedSalarySavings = Math.round((netSalary * rawSavings) / totalRatio);
+  const spendableBudget = Math.max(0, netSalary - lockedSalarySavings);
 
-  // Automatic 50 / 30 / 20 Rupee Targets from Split Base (Monthly Salary or Edited Remaining Salary + Optional Pocket Cash)
+  // Automatic backend allocation from Salary (+ Optional Pocket Cash)
   const targets = {
     needs: Math.round((splitBase * rawNeeds) / totalRatio), // 50%: EMI, Loan, Rent, Shopping, Recharges
-    wants: Math.round((splitBase * rawWants) / totalRatio), // 30%: Personal Use (Food, Tea, Petrol)
-    savings: Math.round((splitBase * rawSavings) / totalRatio), // 20%: Savings & Asset Service
+    wants: Math.round((splitBase * rawWants) / totalRatio), // 30%: Personal Use (Food, Tea, Petrol) -> Daily Limit
+    savings: lockedSalarySavings, // 20%: Fixed Savings
   };
 
   const fixedItems = (state.fixedExpenses || []).filter((item) => item.enabled !== false);
@@ -306,27 +300,19 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     0
   );
 
-  // Offsets if user switched split base to an edited Remaining Salary amount
-  const offset30 = remainingPlan ? Number(remainingPlan.daily30Offset) || 0 : 0;
-  const offset50 = remainingPlan ? Number(remainingPlan.daily50Offset) || 0 : 0;
-  const offsetToday30 = remainingPlan ? Number(remainingPlan.today30Offset) || 0 : 0;
-  const offsetTotalExp = remainingPlan ? Number(remainingPlan.totalExpOffset) || 0 : 0;
+  const effectiveMonth30Spent = month30DailySpent;
+  const effectiveMonth50Spent = month50DailySpent;
+  const effectiveToday30Spent = todayPersonalSpent;
 
-  const effectiveMonth30Spent = Math.max(0, month30DailySpent - offset30);
-  const effectiveMonth50Spent = Math.max(0, month50DailySpent - offset50);
-  const effectiveToday30Spent = Math.max(0, todayPersonalSpent - offsetToday30);
-
-  // 30% Personal Pool for Daily Expenses (Food, Tea, Petrol)
+  // Personal Pool (30% of salary) for Daily Expenses (Food, Tea, Petrol)
   const thirtyFixedOutflow = fixedIn30 + rechargesIn30;
   const monthlyPersonalPool = Math.max(0, targets.wants - thirtyFixedOutflow);
   const remainingPersonalPool = monthlyPersonalPool - effectiveMonth30Spent;
-  const spent30SinceEditBeforeToday = Math.max(0, effectiveMonth30Spent - effectiveToday30Spent);
-  const pool30AtStartOfToday = monthlyPersonalPool - spent30SinceEditBeforeToday;
+  const spentBeforeToday30 = Math.max(0, effectiveMonth30Spent - effectiveToday30Spent);
+  const pool30AtStartOfToday = monthlyPersonalPool - spentBeforeToday30;
 
-  // Daily Limits computed directly from the 30% Personal Use allocation
-  const daysDivisor = remainingPlan
-    ? monthMeta.remainingDaysIncludingToday
-    : monthMeta.totalDays;
+  // Daily Limit calculated directly from the Personal Use (30% of salary) pool
+  const daysDivisor = monthMeta.totalDays;
   const fixedDailyLimit = Math.round(monthlyPersonalPool / daysDivisor);
   const smartDailyLimit = Math.max(
     0,
@@ -394,24 +380,18 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
 
   const totalExpensesThisMonth = totalFixedExpensesOnly + monthVariableSpent;
   const bankExpensesThisMonth = totalFixedExpensesOnly + monthBankVariableSpent;
-  const offsetBankExp = remainingPlan
-    ? Number(remainingPlan.bankExpOffset ?? offsetTotalExp) || 0
-    : 0;
   const rawRemainingSalary = netSalary - bankExpensesThisMonth;
-  const remainingSalaryBalance = remainingPlan
-    ? Number(remainingPlan.baseAmount) - (bankExpensesThisMonth - offsetBankExp)
-    : rawRemainingSalary + (Number(state.salary?.remainingAdjustment) || 0);
-  const totalCombinedBalance = remainingSalaryBalance + pocketCashBalance;
+  const remainingAdjustment = Number(state.salary?.remainingAdjustment) || 0;
+  const remainingSalaryBalance = rawRemainingSalary + remainingAdjustment;
+  const rawSpendableRemaining = spendableBudget - bankExpensesThisMonth;
+  const spendableRemaining = rawSpendableRemaining + remainingAdjustment;
+  const totalCombinedBalance = spendableRemaining + pocketCashBalance;
 
-  // Overall surplus / deficit relative to split base
-  const totalOutflowAndSavings =
-    (remainingPlan
-      ? Math.max(0, totalExpensesThisMonth - offsetTotalExp)
-      : totalExpensesThisMonth) + totalCommittedSavings;
-  const salaryDeficit = Math.max(0, totalOutflowAndSavings - splitBase);
+  // Overall surplus / deficit relative to spendable budget
+  const salaryDeficit = Math.max(0, totalExpensesThisMonth - spendableBudget);
 
   // Projected total savings
-  const unspentBudgetSurplus = Math.max(0, splitBase - totalOutflowAndSavings);
+  const unspentBudgetSurplus = Math.max(0, splitBase - totalExpensesThisMonth - totalCommittedSavings);
   const totalProjectedMonthSavings = totalCommittedSavings + unspentBudgetSurplus;
   const savingsRatePct =
     splitBase > 0 ? Math.round((effectiveMonthlySavings / splitBase) * 100) : 0;
@@ -450,12 +430,15 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     paycheck,
     netSalary,
     splitBase,
+    spendableBudget,
+    rawSpendableRemaining,
+    spendableRemaining,
     pocketCashBalance,
     includePocketCashInSplit,
     totalCombinedBalance,
     bankExpensesThisMonth,
     monthCashVariableSpent,
-    usingRemainingPlan: Boolean(remainingPlan),
+    usingRemainingPlan: false,
     daysDivisor,
     ratios,
     targets,

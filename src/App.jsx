@@ -236,13 +236,11 @@ export function App() {
     );
   };
 
-  const handleSetRemainingSalary = (targetRemainingValue) => {
-    const target = Math.max(0, Math.round(Number(targetRemainingValue) || 0));
+  const handleSetRemainingSalary = (targetSpendableValue) => {
+    const target = Math.max(0, Math.round(Number(targetSpendableValue) || 0));
     const today = getTodayISO();
     const bankAccId = state.accounts?.[0]?.id || 'acc-bank';
 
-    // Remove previous auto-generated salary balance adjustment entries in this month,
-    // then compute the exact expense needed so: Saved Salary - Spent = Remaining Salary.
     const monthKey = snapshot.monthMeta.monthKey;
     const cleanedDailyExpenses = (state.dailyExpenses || []).filter(
       (e) => !(e.isSalaryAdjustment && (e.date || '').startsWith(monthKey))
@@ -258,8 +256,8 @@ export function App() {
       },
     });
 
-    const naturalRemaining = baseSnapWithoutAdj.rawRemainingSalary;
-    const diffSpent = Math.round(naturalRemaining - target);
+    const naturalSpendable = baseSnapWithoutAdj.rawSpendableRemaining;
+    const diffSpent = Math.round(naturalSpendable - target);
 
     let nextDailyExpenses = cleanedDailyExpenses;
     let extraAdjustment = 0;
@@ -283,61 +281,25 @@ export function App() {
       extraAdjustment = Math.abs(diffSpent);
     }
 
-    const previewSnap = computeFinancialSnapshot({
-      ...state,
-      dailyExpenses: nextDailyExpenses,
-      salary: {
-        ...state.salary,
-        remainingAdjustment: extraAdjustment,
-        remainingPlan: null,
-      },
-    });
-
-    const currentMonth = previewSnap.currentMonthExpenses || [];
-    const raw30 = currentMonth
-      .filter((e) => e.bucket !== 'needs')
-      .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-    const raw50 = currentMonth
-      .filter((e) => e.bucket === 'needs')
-      .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-    const rawToday30 = (previewSnap.todayExpenses || [])
-      .filter((e) => e.bucket !== 'needs')
-      .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-
     setState((prev) => ({
       ...prev,
       dailyExpenses: nextDailyExpenses,
       salary: {
         ...prev.salary,
         remainingAdjustment: extraAdjustment,
-        remainingPlan: {
-          baseAmount: target,
-          totalExpOffset: previewSnap.totalExpensesThisMonth,
-          bankExpOffset: previewSnap.bankExpensesThisMonth,
-          cashAtEdit: Math.max(0, snapshot.pocketCashBalance),
-          daily30Offset: raw30,
-          daily50Offset: raw50,
-          today30Offset: rawToday30,
-        },
+        remainingPlan: null,
       },
     }));
 
-    const thirty = Math.round((target * snapshot.ratios.wants) / 100);
-    const dailyCap = Math.round(thirty / snapshot.monthMeta.remainingDaysIncludingToday);
     if (diffSpent > 0) {
       notify(
-        `Added ${formatINR(diffSpent)} to monthly expenses. Remaining Salary is ${formatINR(
+        `Added ${formatINR(diffSpent)} to monthly expenses. Spendable balance left is ${formatINR(
           target
-        )} (Daily Limit: ${formatINR(dailyCap)}/day).`,
+        )}.`,
         'success'
       );
     } else {
-      notify(
-        `Remaining Salary updated to ${formatINR(target)} (Daily Limit: ${formatINR(
-          dailyCap
-        )}/day).`,
-        'success'
-      );
+      notify(`Spendable balance updated to ${formatINR(target)}.`, 'success');
     }
   };
 
@@ -364,16 +326,9 @@ export function App() {
           ? { ...a, openingBalance: (Number(a.openingBalance) || 0) + delta }
           : a
       );
-      const nextRemainingPlan = prev.salary?.remainingPlan
-        ? { ...prev.salary.remainingPlan, cashAtEdit: target }
-        : null;
       return {
         ...prev,
         accounts: nextAccounts,
-        salary: {
-          ...prev.salary,
-          remainingPlan: nextRemainingPlan,
-        },
       };
     });
     notify(`Pocket cash updated to ${formatINR(target)}.`, 'success');

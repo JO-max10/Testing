@@ -81,16 +81,17 @@ export function DashboardView({
           onClick={() => onNavigate('overview')}
         >
           <div className="kpi-top">
-            <span className="kpi-label">Remaining Salary</span>
+            <span className="kpi-label">Spendable Left</span>
             <span className="pill emerald">
               {snapshot.pocketCashBalance > 0
                 ? `+Cash ${formatINR(snapshot.pocketCashBalance)}`
                 : `Salary ${formatINR(snapshot.netSalary)}`}
             </span>
           </div>
-          <div className="kpi-value mono">{formatINR(snapshot.remainingSalaryBalance)}</div>
+          <div className="kpi-value mono">{formatINR(snapshot.spendableRemaining)}</div>
           <div className="kpi-meta">
-            Spent this month: <strong className="mono">{formatINR(snapshot.totalExpensesThisMonth)}</strong>
+            After {formatINR(snapshot.lockedSalarySavings)} saved • Spent{' '}
+            <strong className="mono">{formatINR(snapshot.totalExpensesThisMonth)}</strong>
           </div>
         </div>
 
@@ -309,7 +310,7 @@ export function DashboardView({
               }}
             >
               <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                PETROL / TRAVEL SPENT
+                PETROL &amp; TRAVEL SPENT
               </div>
               <div className="mono" style={{ fontSize: '1.22rem', fontWeight: 800, marginTop: 2 }}>
                 {formatINR(petrolSpent)}

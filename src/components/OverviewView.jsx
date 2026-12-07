@@ -58,21 +58,22 @@ export function OverviewView({
     setEditingCash(false);
   };
 
+  const defaultLabelFor = (cat) => {
+    if (cat === 'Petrol') return 'Petrol';
+    if (cat === 'Travel') return 'Travel';
+    if (cat === 'Tea / Food') return 'Food & Tea';
+    if (cat === 'Rent') return 'House Rent';
+    if (cat === 'Manual') return 'Manual Expense';
+    return cat;
+  };
+
   const handleAddExpense = (e) => {
     e.preventDefault();
     const val = Number(expAmount);
     if (!val || val <= 0) return;
-    const defaultLabel =
-      expCategory === 'Petrol'
-        ? 'Petrol'
-        : expCategory === 'Tea / Food'
-        ? 'Food & Tea'
-        : expCategory === 'Rent'
-        ? 'House Rent'
-        : expCategory;
     onAddDailyExpense({
       date: getTodayISO(),
-      title: expTitle.trim() || defaultLabel,
+      title: expTitle.trim() || defaultLabelFor(expCategory),
       category: expCategory,
       bucket: expCategory === 'Shopping / Bill' || expCategory === 'Rent' ? 'needs' : 'wants',
       accountId: expPaidBy,
@@ -111,12 +112,15 @@ export function OverviewView({
       ? snapshot.remainingVariablePool
       : thirtyAmt;
 
-  // Separate Food/Tea and Petrol totals for the current month
+  // Separate Food/Tea, Petrol, and Travel totals for the current month
   const foodTeaSpent = (snapshot.currentMonthExpenses || [])
     .filter((e) => e.category === 'Tea / Food')
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const petrolSpent = (snapshot.currentMonthExpenses || [])
-    .filter((e) => e.category === 'Petrol' || e.category === 'Travel')
+    .filter((e) => e.category === 'Petrol')
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const travelSpent = (snapshot.currentMonthExpenses || [])
+    .filter((e) => e.category === 'Travel')
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
   const showEditForm = snapshot.netSalary === 0 || editingSalary;
@@ -125,6 +129,7 @@ export function OverviewView({
     { label: '+ Tea ₹20', title: 'Tea', category: 'Tea / Food', amount: 20 },
     { label: '+ Food ₹100', title: 'Food', category: 'Tea / Food', amount: 100 },
     { label: '+ Petrol ₹200', title: 'Petrol', category: 'Petrol', amount: 200 },
+    { label: '+ Travel ₹50', title: 'Travel', category: 'Travel', amount: 50 },
   ];
 
   return (
@@ -211,7 +216,7 @@ export function OverviewView({
                 }}
               >
                 <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                  SAVED SALARY
+                  MONTHLY SALARY
                 </div>
                 <div className="mono" style={{ fontSize: '1.28rem', fontWeight: 800, marginTop: 2 }}>
                   {formatINR(snapshot.netSalary)}
@@ -219,21 +224,23 @@ export function OverviewView({
               </div>
 
               <div
+                onClick={() => onNavigate('dashboard')}
                 style={{
                   padding: '12px 14px',
                   borderRadius: 12,
-                  background: 'var(--brand-red-soft)',
-                  border: '1px solid rgba(220, 38, 38, 0.2)',
+                  background: 'var(--brand-blue-soft)',
+                  border: '1px solid rgba(37, 99, 235, 0.22)',
+                  cursor: 'pointer',
                 }}
               >
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-red)' }}>
-                  SPENT THIS MONTH
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-blue)' }}>
+                  AMOUNT TO SAVE (FIRST)
                 </div>
                 <div
                   className="mono"
-                  style={{ fontSize: '1.28rem', fontWeight: 800, color: 'var(--brand-red)', marginTop: 2 }}
+                  style={{ fontSize: '1.28rem', fontWeight: 800, color: 'var(--brand-blue)', marginTop: 2 }}
                 >
-                  -{formatINR(snapshot.totalExpensesThisMonth)}
+                  {formatINR(snapshot.lockedSalarySavings)}
                 </div>
               </div>
 
@@ -242,7 +249,7 @@ export function OverviewView({
                   padding: '12px 14px',
                   borderRadius: 12,
                   background:
-                    snapshot.remainingSalaryBalance < 0
+                    snapshot.spendableRemaining < 0
                       ? 'var(--brand-red-soft)'
                       : 'var(--brand-emerald-soft)',
                   border: '1px solid rgba(16, 185, 129, 0.28)',
@@ -261,12 +268,12 @@ export function OverviewView({
                       fontSize: '0.7rem',
                       fontWeight: 700,
                       color:
-                        snapshot.remainingSalaryBalance < 0
+                        snapshot.spendableRemaining < 0
                           ? 'var(--brand-red)'
                           : 'var(--brand-primary)',
                     }}
                   >
-                    REMAINING SALARY
+                    SPENDABLE LEFT
                   </span>
                   {!editingRemaining && (
                     <button
@@ -274,7 +281,7 @@ export function OverviewView({
                       className="btn btn-secondary btn-sm"
                       style={{ padding: '2px 8px', minHeight: 24, fontSize: '0.7rem' }}
                       onClick={() => {
-                        setRemainingInput(String(Math.max(0, Math.round(snapshot.remainingSalaryBalance))));
+                        setRemainingInput(String(Math.max(0, Math.round(snapshot.spendableRemaining))));
                         setEditingRemaining(true);
                       }}
                     >
@@ -322,41 +329,74 @@ export function OverviewView({
                       fontSize: '1.28rem',
                       fontWeight: 800,
                       color:
-                        snapshot.remainingSalaryBalance < 0
+                        snapshot.spendableRemaining < 0
                           ? 'var(--brand-red)'
                           : 'var(--brand-primary)',
                       marginTop: 2,
                     }}
                   >
-                    {formatINR(snapshot.remainingSalaryBalance)}
+                    {formatINR(snapshot.spendableRemaining)}
                   </div>
                 )}
               </div>
 
               <div
-                onClick={() => onNavigate('daily')}
                 style={{
                   padding: '12px 14px',
                   borderRadius: 12,
-                  background: 'var(--brand-amber-soft)',
-                  border: '1px solid rgba(217, 119, 6, 0.28)',
-                  cursor: 'pointer',
+                  background: 'var(--brand-red-soft)',
+                  border: '1px solid rgba(220, 38, 38, 0.2)',
                 }}
               >
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-amber)' }}>
-                  PERSONAL BALANCE LEFT
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--brand-red)' }}>
+                  SPENT THIS MONTH
                 </div>
                 <div
                   className="mono"
-                  style={{
-                    fontSize: '1.28rem',
-                    fontWeight: 800,
-                    color:
-                      personalBalanceLeft < 0 ? 'var(--brand-red)' : 'var(--text-primary)',
-                    marginTop: 2,
-                  }}
+                  style={{ fontSize: '1.28rem', fontWeight: 800, color: 'var(--brand-red)', marginTop: 2 }}
                 >
-                  {formatINR(personalBalanceLeft)}
+                  -{formatINR(snapshot.totalExpensesThisMonth)}
+                </div>
+              </div>
+            </div>
+
+            {/* Personal Use & Daily Limit Summary Strip */}
+            <div
+              onClick={() => onNavigate('daily')}
+              style={{
+                marginTop: 12,
+                padding: '11px 14px',
+                borderRadius: 12,
+                background: 'var(--brand-amber-soft)',
+                border: '1px solid rgba(217, 119, 6, 0.28)',
+                cursor: 'pointer',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--brand-amber)' }}>
+                  PERSONAL USE BALANCE (FOOD, TEA, PETROL &amp; TRAVEL)
+                </div>
+                <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: 2 }}>
+                  {formatINR(personalBalanceLeft)}{' '}
+                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    / {formatINR(thirtyAmt)} monthly
+                  </span>
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--brand-amber)' }}>
+                  DAILY LIMIT
+                </div>
+                <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800 }}>
+                  {formatINR(dailyAmt)}/day{' '}
+                  <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    ({formatINR(Math.max(0, snapshot.todayRemaining))} left today)
+                  </span>
                 </div>
               </div>
             </div>
@@ -525,7 +565,7 @@ export function OverviewView({
         <div className="card">
           <div className="card-header" style={{ marginBottom: 12 }}>
             <div>
-              <h2 className="card-title">Add Today&apos;s Expense (Food, Tea &amp; Petrol)</h2>
+              <h2 className="card-title">Add Expense (Food, Tea, Petrol, Travel or Manual)</h2>
               <p className="card-subtitle">
                 Daily Limit: <strong className="mono">{formatINR(dailyAmt)}/day</strong> • Left
                 today:{' '}
@@ -565,6 +605,8 @@ export function OverviewView({
                 options={[
                   { value: 'Tea / Food', label: 'Food & Tea' },
                   { value: 'Petrol', label: 'Petrol / Fuel' },
+                  { value: 'Travel', label: 'Travel (Bus / Train / Auto)' },
+                  { value: 'Manual', label: 'Manual / Custom Expense' },
                   { value: 'Personal', label: 'Personal Daily Use' },
                   { value: 'Rent', label: 'House Rent' },
                   { value: 'Shopping / Bill', label: 'Shopping / Recharge' },
@@ -573,12 +615,13 @@ export function OverviewView({
             </div>
 
             <div className="field">
-              <label>Note (Optional)</label>
+              <label>Expense Name</label>
               <input
                 className="input"
-                placeholder="e.g. Morning Tea, Petrol Pump"
+                placeholder="e.g. Bus Ticket, Tea, Petrol, Medical"
                 value={expTitle}
                 onChange={(e) => setExpTitle(e.target.value)}
+                required={expCategory === 'Manual'}
               />
             </div>
 
@@ -679,7 +722,7 @@ export function OverviewView({
               }}
             >
               <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--brand-amber)' }}>
-                PERSONAL USE (FOOD, TEA &amp; PETROL)
+                PERSONAL USE (FOOD, TEA, PETROL &amp; TRAVEL)
               </div>
               <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 800 }}>
                 {formatINR(personalBalanceLeft)}
@@ -688,7 +731,8 @@ export function OverviewView({
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 Budget: <strong className="mono">{formatINR(thirtyAmt)}</strong> • Food &amp; Tea:{' '}
                 <strong className="mono">{formatINR(foodTeaSpent)}</strong> • Petrol:{' '}
-                <strong className="mono">{formatINR(petrolSpent)}</strong>
+                <strong className="mono">{formatINR(petrolSpent)}</strong> • Travel:{' '}
+                <strong className="mono">{formatINR(travelSpent)}</strong>
               </div>
               <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>
                 Daily Limit:{' '}

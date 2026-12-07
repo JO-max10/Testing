@@ -300,7 +300,8 @@ export function DailySpendView({
                   options={[
                     { value: 'Tea / Food', label: 'Food & Tea' },
                     { value: 'Petrol', label: 'Petrol / Fuel' },
-                    { value: 'Travel', label: 'Travel / Auto / Metro' },
+                    { value: 'Travel', label: 'Travel (Bus / Train / Auto)' },
+                    { value: 'Manual', label: 'Manual / Custom Expense' },
                     { value: 'Personal', label: 'Personal Daily Use' },
                     { value: 'Rent', label: 'House Rent' },
                     { value: 'Shopping / Bill', label: 'Shopping / Recharge' },
@@ -356,7 +357,7 @@ export function DailySpendView({
             </p>
           </div>
           <div className="tabs">
-            {['All', 'Tea / Food', 'Petrol', 'Travel', 'Personal', 'Rent', 'Shopping / Bill'].map((c) => (
+            {['All', 'Tea / Food', 'Petrol', 'Travel', 'Manual', 'Personal', 'Rent', 'Shopping / Bill'].map((c) => (
               <button
                 key={c}
                 className={`tab-btn ${filterCat === c ? 'active' : ''}`}
