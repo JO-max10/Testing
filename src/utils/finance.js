@@ -319,6 +319,27 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     Math.round(pool30AtStartOfToday / monthMeta.remainingDaysIncludingToday)
   );
 
+  // Rollover adjustment: unused daily limit from earlier active days cushions extra spend,
+  // and skipping a day restores an overspent balance back to normal.
+  const trackedStartDates = currentMonthExpenses
+    .filter((e) => !e.isSalaryAdjustment && e.date && e.date <= todayISO)
+    .map((e) => e.date);
+  if (state.salary?.trackingStartDate && state.salary.trackingStartDate.startsWith(monthMeta.monthKey)) {
+    trackedStartDates.push(state.salary.trackingStartDate);
+  }
+  const earliestTrackedISO =
+    trackedStartDates.length > 0
+      ? trackedStartDates.reduce((min, d) => (d < min ? d : min), todayISO)
+      : todayISO;
+  const startDayOfMonth = Math.min(
+    monthMeta.dayOfMonth,
+    Math.max(1, Number(earliestTrackedISO.split('-')[2]) || monthMeta.dayOfMonth)
+  );
+  const trackedDaysBeforeToday = Math.max(0, monthMeta.dayOfMonth - startDayOfMonth);
+  const rolloverBalance = fixedDailyLimit * trackedDaysBeforeToday - spentBeforeToday30;
+  const rolloverTodayLimit = Math.max(0, fixedDailyLimit + rolloverBalance);
+  const rolloverAdjustEnabled = state.dailySettings?.rolloverAdjust !== false;
+
   const limitMode = state.dailySettings?.mode || 'fixed';
   const customOverride = Number(state.dailySettings?.customDailyLimit) || 0;
   const activeDailyLimit =
@@ -326,6 +347,8 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
       ? customOverride
       : limitMode === 'smart'
       ? smartDailyLimit
+      : rolloverAdjustEnabled
+      ? rolloverTodayLimit
       : fixedDailyLimit;
 
   const todayTrackedSpend = effectiveToday30Spent;
@@ -469,6 +492,9 @@ export function computeFinancialSnapshot(state, referenceDate = new Date()) {
     todayPersonalSpent: todayTrackedSpend,
     fixedDailyLimit,
     smartDailyLimit,
+    rolloverBalance,
+    rolloverTodayLimit,
+    rolloverAdjustEnabled,
     activeDailyLimit,
     todayRemaining,
     isOverDailyLimit,

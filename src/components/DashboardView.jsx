@@ -9,6 +9,7 @@ export function DashboardView({
   accountsSnapshot,
   onNavigate,
   onOpenQuickTransaction,
+  onCelebrateSavings,
 }) {
   const categoryStats = useMemo(
     () => computeCategoryStats(state, snapshot, snapshot.monthMeta.monthKey),
@@ -173,7 +174,14 @@ export function DashboardView({
               Reserved monthly from your {formatINR(snapshot.netSalary)} salary for emergencies.
             </p>
           </div>
-          <span className="pill blue mono">Urgency Fund</span>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {snapshot.netSalary > 0 && snapshot.savedFromExpenses > 0 && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={onCelebrateSavings}>
+                Celebrate Month Savings
+              </button>
+            )}
+            <span className="pill blue mono">Urgency Fund</span>
+          </div>
         </div>
 
         <div className="grid-4">

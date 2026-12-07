@@ -143,16 +143,21 @@ export function DailySpendView({
               }}
             >
               <div style={{ fontSize: '0.7rem', color: 'var(--brand-primary)', fontWeight: 700 }}>
-                DAILY LIMIT
+                TODAY&apos;S DAILY LIMIT
               </div>
               <div
                 className="mono"
                 style={{ fontSize: '1.18rem', fontWeight: 800, color: 'var(--brand-primary)' }}
               >
-                {formatINR(snapshot.fixedDailyLimit)}/day
+                {formatINR(snapshot.activeDailyLimit)}/day
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                Personal Pool ({formatINR(snapshot.monthlyVariablePool)}) ÷ {snapshot.monthMeta.totalDays}d
+                Base {formatINR(snapshot.fixedDailyLimit)}/day
+                {snapshot.rolloverAdjustEnabled && snapshot.rolloverBalance !== 0
+                  ? ` (${snapshot.rolloverBalance > 0 ? '+' : ''}${formatINR(
+                      snapshot.rolloverBalance
+                    )} rollover)`
+                  : ` (${formatINR(snapshot.monthlyVariablePool)} ÷ ${snapshot.monthMeta.totalDays}d)`}
               </div>
             </div>
 
@@ -236,6 +241,29 @@ export function DailySpendView({
             >
               <input
                 type="checkbox"
+                checked={state.dailySettings.rolloverAdjust !== false}
+                onChange={(e) =>
+                  onUpdateDailySettings({
+                    ...state.dailySettings,
+                    rolloverAdjust: e.target.checked,
+                  })
+                }
+              />
+              Adjust extra spend from unused days
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
                 checked={state.dailySettings.soundAlert !== false}
                 onChange={(e) =>
                   onUpdateDailySettings({
@@ -247,6 +275,38 @@ export function DailySpendView({
               Sound chime on overspend
             </label>
           </div>
+
+          {snapshot.rolloverAdjustEnabled && snapshot.rolloverBalance !== 0 && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: '10px 12px',
+                borderRadius: 10,
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                background:
+                  snapshot.rolloverBalance >= 0
+                    ? 'var(--brand-emerald-soft)'
+                    : 'var(--brand-amber-soft)',
+                color:
+                  snapshot.rolloverBalance >= 0 ? 'var(--brand-primary)' : 'var(--brand-amber)',
+              }}
+            >
+              {snapshot.rolloverBalance > 0
+                ? `+${formatINR(
+                    snapshot.rolloverBalance
+                  )} unused daily limit carried over from earlier days — you can spend up to ${formatINR(
+                    snapshot.activeDailyLimit
+                  )} today normally.`
+                : `Adjusting ${formatINR(
+                    Math.abs(snapshot.rolloverBalance)
+                  )} extra spent on prior days — stay under ${formatINR(
+                    snapshot.activeDailyLimit
+                  )} today (or skip a day) to return to normal ${formatINR(
+                    snapshot.fixedDailyLimit
+                  )}/day.`}
+            </div>
+          )}
         </div>
 
         {/* Log Daily Expense Card */}

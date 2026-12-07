@@ -398,6 +398,13 @@ export function OverviewView({
                     ({formatINR(Math.max(0, snapshot.todayRemaining))} left today)
                   </span>
                 </div>
+                {snapshot.rolloverAdjustEnabled && snapshot.rolloverBalance !== 0 && (
+                  <div style={{ fontSize: '0.71rem', color: 'var(--text-secondary)', marginTop: 1 }}>
+                    {snapshot.rolloverBalance > 0
+                      ? `Includes +${formatINR(snapshot.rolloverBalance)} from unused days`
+                      : `Adjusting ${formatINR(Math.abs(snapshot.rolloverBalance))} prior extra spend`}
+                  </div>
+                )}
               </div>
             </div>
 

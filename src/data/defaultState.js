@@ -22,6 +22,7 @@ export function createInitialState() {
       remainingAdjustment: 0,
       remainingPlan: null,
       includePocketCashInSplit: false,
+      trackingStartDate: null,
     },
     split: {
       needs: 50,   // 50%: EMI, Loan, Shopping & Recharge
@@ -42,8 +43,9 @@ export function createInitialState() {
     assets: [],
     savingsPlans: [],
     dailySettings: {
-      mode: 'fixed', // 'fixed' (30% / days in month) | 'smart' | 'custom'
+      mode: 'fixed', // 'fixed' | 'smart' | 'custom'
       customDailyLimit: 0,
+      rolloverAdjust: true,
       browserNotifications: false,
       soundAlert: true,
     },

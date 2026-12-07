@@ -1314,6 +1314,35 @@ table.data-table tr:hover td {
   animation: slideDown 0.18s ease;
 }
 
+.congrats-modal-card {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 20px 50px rgba(15, 118, 91, 0.25);
+  animation: popCelebrate 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.congrats-badge {
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #10b981, #0f765b);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.38);
+}
+
+@keyframes popCelebrate {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 @media (max-width: 900px) {
   .calendar-cell {
     min-height: 58px;

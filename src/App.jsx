@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AssetsGarageView } from './components/AssetsGarageView';
 import { CalendarLedgerView } from './components/CalendarLedgerView';
+import { CongratsModal } from './components/CongratsModal';
 import { DailySpendView } from './components/DailySpendView';
 import { DashboardView } from './components/DashboardView';
 import { ExpensesRechargesView } from './components/ExpensesRechargesView';
@@ -19,6 +20,7 @@ import {
 const STORAGE_KEY = 'payflow_salary_state_v3';
 const THEME_KEY = 'payflow_theme_v1';
 const READ_ALERTS_KEY = 'payflow_read_alerts_v1';
+const LAST_CELEBRATED_MONTH_KEY = 'payflow_last_month_v1';
 
 function uid(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -74,6 +76,29 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showAlertsPanel, setShowAlertsPanel] = useState(false);
   const [modalConfig, setModalConfig] = useState(null); // { date, tab } | null
+  const [congratsData, setCongratsData] = useState(() => {
+    try {
+      const nowSnap = computeFinancialSnapshot(state);
+      const currentMonth = nowSnap.monthMeta.monthKey;
+      const prevMonth = localStorage.getItem(LAST_CELEBRATED_MONTH_KEY);
+      if (prevMonth && prevMonth !== currentMonth && nowSnap.netSalary > 0) {
+        const prevDate = new Date(nowSnap.monthMeta.year, nowSnap.monthMeta.month - 1, 15);
+        const prevSnap = computeFinancialSnapshot(state, prevDate);
+        if (prevSnap.savedFromExpenses > 0) {
+          return {
+            extraDelta: prevSnap.savedFromExpenses,
+            lockedSavings: prevSnap.lockedSalarySavings,
+            savedFromExpenses: prevSnap.savedFromExpenses,
+            totalMonthlySaved: prevSnap.totalSavingsWithExpenses,
+            subtitle: `Great job in ${prevSnap.monthMeta.monthLabel}! You stayed under budget and saved extra money.`,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
   const [toasts, setToasts] = useState([]);
   const [readAlertKeys, setReadAlertKeys] = useState(() => {
     try {
@@ -149,6 +174,31 @@ export function App() {
   const snapshot = useMemo(() => computeFinancialSnapshot(state), [state]);
   const accountsSnapshot = useMemo(() => computeAccountsSnapshot(state), [state]);
 
+  // Persist current month marker for rollover celebration
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_CELEBRATED_MONTH_KEY, snapshot.monthMeta.monthKey);
+    } catch {
+      // ignore storage errors
+    }
+  }, [snapshot.monthMeta.monthKey]);
+
+  const celebrateIfExtraSaved = (nextState, subtitle) => {
+    const nextSnap = computeFinancialSnapshot(nextState);
+    const extraDelta = Math.round(nextSnap.savedFromExpenses - snapshot.savedFromExpenses);
+    if (nextSnap.netSalary > 0 && extraDelta > 0) {
+      setCongratsData({
+        extraDelta,
+        lockedSavings: nextSnap.lockedSalarySavings,
+        savedFromExpenses: nextSnap.savedFromExpenses,
+        totalMonthlySaved: nextSnap.totalSavingsWithExpenses,
+        subtitle:
+          subtitle ||
+          `You decreased your expenses by ${formatINR(extraDelta)} and boosted this month's savings!`,
+      });
+    }
+  };
+
   const notify = (message, tone = 'success') => {
     const id = uid('toast');
     setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
@@ -219,6 +269,11 @@ export function App() {
         netSalaryInput: cleanSal,
         remainingAdjustment: 0,
         remainingPlan: null,
+        trackingStartDate:
+          prev.salary?.trackingStartDate &&
+          prev.salary.trackingStartDate.startsWith(snapshot.monthMeta.monthKey)
+            ? prev.salary.trackingStartDate
+            : getTodayISO(),
       },
     }));
 
@@ -448,10 +503,12 @@ export function App() {
   };
 
   const handleDeleteDailyExpense = (id) => {
-    setState((prev) => ({
-      ...prev,
-      dailyExpenses: prev.dailyExpenses.filter((e) => e.id !== id),
-    }));
+    const nextState = {
+      ...state,
+      dailyExpenses: state.dailyExpenses.filter((e) => e.id !== id),
+    };
+    setState(nextState);
+    celebrateIfExtraSaved(nextState, 'You removed an expense and saved extra money this month!');
   };
 
   // Fixed expenses handlers
@@ -464,12 +521,14 @@ export function App() {
   };
 
   const handleToggleFixedExpense = (id) => {
-    setState((prev) => ({
-      ...prev,
-      fixedExpenses: prev.fixedExpenses.map((i) =>
+    const nextState = {
+      ...state,
+      fixedExpenses: state.fixedExpenses.map((i) =>
         i.id === id ? { ...i, enabled: i.enabled === false } : i
       ),
-    }));
+    };
+    setState(nextState);
+    celebrateIfExtraSaved(nextState, 'You paused a monthly bill and saved extra money this month!');
   };
 
   const handleUpdateFixedAmount = (id, amount) => {
@@ -480,10 +539,12 @@ export function App() {
   };
 
   const handleDeleteFixedExpense = (id) => {
-    setState((prev) => ({
-      ...prev,
-      fixedExpenses: prev.fixedExpenses.filter((i) => i.id !== id),
-    }));
+    const nextState = {
+      ...state,
+      fixedExpenses: state.fixedExpenses.filter((i) => i.id !== id),
+    };
+    setState(nextState);
+    celebrateIfExtraSaved(nextState, 'You removed a monthly bill and saved extra money this month!');
   };
 
   // Recharges handlers
@@ -496,12 +557,14 @@ export function App() {
   };
 
   const handleToggleRecharge = (id) => {
-    setState((prev) => ({
-      ...prev,
-      recharges: prev.recharges.map((r) =>
+    const nextState = {
+      ...state,
+      recharges: state.recharges.map((r) =>
         r.id === id ? { ...r, enabled: r.enabled === false } : r
       ),
-    }));
+    };
+    setState(nextState);
+    celebrateIfExtraSaved(nextState, 'You paused a recharge plan and saved extra money this month!');
   };
 
   const handleRenewRecharge = (id, nextDate) => {
@@ -515,18 +578,22 @@ export function App() {
   };
 
   const handleUpdateRecharge = (id, updated) => {
-    setState((prev) => ({
-      ...prev,
-      recharges: prev.recharges.map((r) => (r.id === id ? { ...r, ...updated } : r)),
-    }));
+    const nextState = {
+      ...state,
+      recharges: state.recharges.map((r) => (r.id === id ? { ...r, ...updated } : r)),
+    };
+    setState(nextState);
     notify('Recharge updated.', 'success');
+    celebrateIfExtraSaved(nextState, 'You lowered your recharge cost and saved extra money this month!');
   };
 
   const handleDeleteRecharge = (id) => {
-    setState((prev) => ({
-      ...prev,
-      recharges: prev.recharges.filter((r) => r.id !== id),
-    }));
+    const nextState = {
+      ...state,
+      recharges: state.recharges.filter((r) => r.id !== id),
+    };
+    setState(nextState);
+    celebrateIfExtraSaved(nextState, 'You removed a recharge and saved extra money this month!');
   };
 
   // Savings plans handlers
@@ -1147,6 +1214,15 @@ export function App() {
               accountsSnapshot={accountsSnapshot}
               onNavigate={setActiveNav}
               onOpenQuickTransaction={(tab) => setModalConfig({ date: getTodayISO(), tab })}
+              onCelebrateSavings={() =>
+                setCongratsData({
+                  extraDelta: snapshot.savedFromExpenses,
+                  lockedSavings: snapshot.lockedSalarySavings,
+                  savedFromExpenses: snapshot.savedFromExpenses,
+                  totalMonthlySaved: snapshot.totalSavingsWithExpenses,
+                  subtitle: `Here is your ${snapshot.monthMeta.monthLabel} extra savings summary!`,
+                })
+              }
             />
           )}
 
@@ -1254,6 +1330,8 @@ export function App() {
           onAddTransfer={handleAddTransfer}
         />
       )}
+
+      <CongratsModal data={congratsData} onClose={() => setCongratsData(null)} />
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
