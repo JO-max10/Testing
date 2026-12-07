@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addDaysISO, formatINR, getTodayISO } from '../utils/finance';
+import { addDaysISO, daysBetween, formatINR, getTodayISO } from '../utils/finance';
 import { CustomDatePicker } from './CustomDatePicker';
 import { CustomSelect } from './CustomSelect';
 import { Icon } from './Icons';
@@ -7,6 +7,7 @@ import { Icon } from './Icons';
 export function AssetsGarageView({
   snapshot,
   onAddAsset,
+  onUpdateAsset,
   onToggleAssetBudget,
   onContributeAsset,
   onCompleteService,
@@ -17,8 +18,83 @@ export function AssetsGarageView({
   const [nextServiceDate, setNextServiceDate] = useState(addDaysISO(getTodayISO(), 90));
   const [estimatedCost, setEstimatedCost] = useState('');
   const [savedSoFar, setSavedSoFar] = useState('0');
-  const [intervalDays, setIntervalDays] = useState('180');
+  const [intervalDays, setIntervalDays] = useState('90');
   const [serviceNote, setServiceNote] = useState('');
+
+  // Inline Edit state for existing vehicles/assets
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    type: 'Bike',
+    nextServiceDate: '',
+    estimatedCost: '',
+    savedSoFar: '0',
+    intervalDays: '180',
+    serviceNote: '',
+  });
+
+  const handleNextServiceDateChange = (newDate) => {
+    setNextServiceDate(newDate);
+    if (newDate) {
+      const diff = daysBetween(getTodayISO(), newDate);
+      setIntervalDays(String(Math.max(1, diff)));
+    }
+  };
+
+  const handleIntervalDaysChange = (val) => {
+    setIntervalDays(val);
+    const num = Number(val);
+    if (num > 0) {
+      setNextServiceDate(addDaysISO(getTodayISO(), num));
+    }
+  };
+
+  const startEdit = (asset) => {
+    setEditingId(asset.id);
+    setEditForm({
+      name: asset.name,
+      type: asset.type || 'Bike',
+      nextServiceDate: asset.nextServiceDate || getTodayISO(),
+      estimatedCost: String(asset.estimatedCost),
+      savedSoFar: String(asset.savedSoFar || 0),
+      intervalDays: String(asset.intervalDays || 180),
+      serviceNote: asset.serviceNote || '',
+    });
+  };
+
+  const handleEditDateChange = (newDate) => {
+    const diff = newDate ? Math.max(1, daysBetween(getTodayISO(), newDate)) : Number(editForm.intervalDays) || 180;
+    setEditForm((prev) => ({
+      ...prev,
+      nextServiceDate: newDate,
+      intervalDays: String(diff),
+    }));
+  };
+
+  const handleEditIntervalChange = (val) => {
+    const num = Number(val);
+    setEditForm((prev) => ({
+      ...prev,
+      intervalDays: val,
+      nextServiceDate: num > 0 ? addDaysISO(getTodayISO(), num) : prev.nextServiceDate,
+    }));
+  };
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    const cost = Number(editForm.estimatedCost);
+    if (!editForm.name.trim() || !cost || cost <= 0 || !editForm.nextServiceDate) return;
+    onUpdateAsset(editingId, {
+      name: editForm.name.trim(),
+      type: editForm.type,
+      nextServiceDate: editForm.nextServiceDate,
+      estimatedCost: cost,
+      savedSoFar: Math.max(0, Number(editForm.savedSoFar) || 0),
+      intervalDays: Math.max(1, Number(editForm.intervalDays) || 180),
+      serviceNote: editForm.serviceNote.trim() || 'Periodic service & maintenance',
+    });
+    setEditingId(null);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -30,7 +106,7 @@ export function AssetsGarageView({
       nextServiceDate,
       estimatedCost: cost,
       savedSoFar: Math.max(0, Number(savedSoFar) || 0),
-      intervalDays: Math.max(30, Number(intervalDays) || 180),
+      intervalDays: Math.max(1, Number(intervalDays) || 90),
       serviceNote: serviceNote.trim() || 'Periodic service & maintenance',
       includeInBudget: true,
     });
@@ -80,8 +156,8 @@ export function AssetsGarageView({
           <div>
             <h2 className="card-title">Add Bike, Car, Appliance or Personal Asset</h2>
             <p className="card-subtitle">
-              Enter your next service date &amp; estimated cost — PayFlow calculates the exact
-              small monthly amount to save from your salary.
+              Update Next Service Date or Interval Days—both stay synced automatically and calculate
+              your monthly micro-saving.
             </p>
           </div>
         </div>
@@ -116,7 +192,19 @@ export function AssetsGarageView({
 
             <div className="field">
               <label>Next Service / Renewal Date</label>
-              <CustomDatePicker value={nextServiceDate} onChange={setNextServiceDate} />
+              <CustomDatePicker value={nextServiceDate} onChange={handleNextServiceDateChange} />
+            </div>
+
+            <div className="field">
+              <label>Service Interval (Days)</label>
+              <input
+                className="input mono"
+                type="number"
+                min="1"
+                step="1"
+                value={intervalDays}
+                onChange={(e) => handleIntervalDaysChange(e.target.value)}
+              />
             </div>
 
             <div className="field">
@@ -125,6 +213,7 @@ export function AssetsGarageView({
                 className="input mono"
                 type="number"
                 min="1"
+                step="1"
                 placeholder="3500"
                 value={estimatedCost}
                 onChange={(e) => setEstimatedCost(e.target.value)}
@@ -138,19 +227,9 @@ export function AssetsGarageView({
                 className="input mono"
                 type="number"
                 min="0"
+                step="1"
                 value={savedSoFar}
                 onChange={(e) => setSavedSoFar(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label>Service Interval (Days)</label>
-              <input
-                className="input mono"
-                type="number"
-                min="30"
-                value={intervalDays}
-                onChange={(e) => setIntervalDays(e.target.value)}
               />
             </div>
           </div>
@@ -199,6 +278,110 @@ export function AssetsGarageView({
                 ? 'blue'
                 : 'emerald';
 
+            if (editingId === asset.id) {
+              return (
+                <form
+                  key={asset.id}
+                  onSubmit={handleSaveEdit}
+                  className="card"
+                  style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.95rem' }}>Edit Service Schedule</strong>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="form-grid">
+                    <div className="field">
+                      <label>Name</label>
+                      <input
+                        className="input"
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Type</label>
+                      <CustomSelect
+                        value={editForm.type}
+                        onChange={(val) => setEditForm({ ...editForm, type: val })}
+                        options={[
+                          { value: 'Bike', label: 'Bike / Scooter' },
+                          { value: 'Car', label: 'Car / SUV' },
+                          { value: 'Appliance', label: 'Home Appliance (AC/RO)' },
+                          { value: 'Electronics', label: 'Laptop / Phone / Gear' },
+                          { value: 'Other', label: 'Personal Use / Other' },
+                        ]}
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Next Service Date</label>
+                      <CustomDatePicker
+                        value={editForm.nextServiceDate}
+                        onChange={handleEditDateChange}
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Service Interval (Days)</label>
+                      <input
+                        className="input mono"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={editForm.intervalDays}
+                        onChange={(e) => handleEditIntervalChange(e.target.value)}
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Est. Cost (₹)</label>
+                      <input
+                        className="input mono"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={editForm.estimatedCost}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, estimatedCost: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Already Saved (₹)</label>
+                      <input
+                        className="input mono"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={editForm.savedSoFar}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, savedSoFar: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label>Service Note</label>
+                    <input
+                      className="input"
+                      value={editForm.serviceNote}
+                      onChange={(e) => setEditForm({ ...editForm, serviceNote: e.target.value })}
+                    />
+                  </div>
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    <Icon name="check" size={14} />
+                    Save Changes
+                  </button>
+                </form>
+              );
+            }
+
             return (
               <div key={asset.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -211,16 +394,26 @@ export function AssetsGarageView({
                       <span className={`pill ${pillClass}`}>{asset.statusLabel}</span>
                     </div>
                     <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {asset.serviceNote}
+                      {asset.serviceNote} • Interval: {asset.intervalDays || 180} days
                     </p>
                   </div>
-                  <button
-                    className="icon-btn"
-                    onClick={() => onDeleteAsset(asset.id)}
-                    title="Delete asset"
-                  >
-                    <Icon name="trash" size={15} />
-                  </button>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => startEdit(asset)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => onDeleteAsset(asset.id)}
+                      title="Delete asset"
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Micro-save highlight box */}
@@ -335,6 +528,7 @@ export function AssetsGarageView({
                   <div style={{ display: 'flex', gap: 8 }}>
                     {asset.remainingCost > 0 && (
                       <button
+                        type="button"
                         className="btn btn-secondary btn-sm"
                         onClick={() =>
                           onContributeAsset(
@@ -347,6 +541,7 @@ export function AssetsGarageView({
                       </button>
                     )}
                     <button
+                      type="button"
                       className="btn btn-primary btn-sm"
                       onClick={() =>
                         onCompleteService(

@@ -630,6 +630,14 @@ export function App() {
     notify(`Added ${asset.name} to Garage & Sinking Funds.`, 'success');
   };
 
+  const handleUpdateAsset = (id, updated) => {
+    setState((prev) => ({
+      ...prev,
+      assets: prev.assets.map((a) => (a.id === id ? { ...a, ...updated } : a)),
+    }));
+    notify(`Updated ${updated.name || 'asset'} service details.`, 'success');
+  };
+
   const handleToggleAssetBudget = (id) => {
     setState((prev) => ({
       ...prev,
@@ -912,53 +920,6 @@ export function App() {
             </button>
           ))}
         </nav>
-
-        <div className="sidebar-account-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-sidebar-muted)', fontWeight: 700 }}>
-              NET WORTH • SALARY
-            </span>
-            <span
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 99,
-                background: snapshot.netSalary > 0 ? '#10b981' : '#94a3b8',
-              }}
-            />
-          </div>
-          <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#6ee7b7', marginTop: 4 }}>
-            {formatINR(accountsSnapshot.netWorth)}
-          </div>
-          <div style={{ fontSize: '0.74rem', color: 'var(--text-sidebar-muted)', marginTop: 2 }}>
-            Salary: <strong style={{ color: '#fff' }}>{formatINR(snapshot.netSalary)}/mo</strong>
-          </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-sidebar-muted)', marginTop: 2 }}>
-            Daily Limit:{' '}
-            <strong style={{ color: '#fff' }}>{formatINR(snapshot.activeDailyLimit)}/day</strong>
-          </div>
-
-          <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              style={{ flex: 1 }}
-              onClick={handleExportJSON}
-            >
-              Export
-            </button>
-            <button
-              className="btn btn-danger btn-sm"
-              style={{ flex: 1 }}
-              onClick={() => {
-                setState(createInitialState());
-                setSidebarOpen(false);
-                notify('Workspace cleared to ₹0. Enter your salary to begin.', 'success');
-              }}
-            >
-              Reset All
-            </button>
-          </div>
-        </div>
       </aside>
 
       {/* Main Content */}
@@ -1299,6 +1260,7 @@ export function App() {
             <AssetsGarageView
               snapshot={snapshot}
               onAddAsset={handleAddAsset}
+              onUpdateAsset={handleUpdateAsset}
               onToggleAssetBudget={handleToggleAssetBudget}
               onContributeAsset={handleContributeAsset}
               onCompleteService={handleCompleteService}
