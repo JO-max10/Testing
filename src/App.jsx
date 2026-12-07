@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AssetsGarageView } from './components/AssetsGarageView';
 import { CalendarLedgerView } from './components/CalendarLedgerView';
 import { DailySpendView } from './components/DailySpendView';
+import { DashboardView } from './components/DashboardView';
 import { ExpensesRechargesView } from './components/ExpensesRechargesView';
 import { Icon } from './components/Icons';
 import { OverviewView } from './components/OverviewView';
@@ -792,9 +793,10 @@ export function App() {
   }, [unreadRechargeAlerts, state.dailySettings?.browserNotifications]);
 
   const navItems = [
-    { id: 'overview', label: 'Monthly Salary & Split', shortLabel: 'Salary', icon: 'dashboard', mobile: true },
+    { id: 'overview', label: 'Monthly Salary & Split', shortLabel: 'Salary', icon: 'wallet', mobile: true },
+    { id: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dashboard', mobile: true },
     { id: 'calendar', label: 'Calendar & Passbook', shortLabel: 'Calendar', icon: 'calendar', mobile: true },
-    { id: 'salary', label: 'Accounts & Transfers', shortLabel: 'Accounts', icon: 'wallet', mobile: true },
+    { id: 'salary', label: 'Accounts & Transfers', shortLabel: 'Accounts', icon: 'bank', mobile: false },
     {
       id: 'expenses',
       label: 'Bills, EMI & Stats',
@@ -825,6 +827,10 @@ export function App() {
     overview: {
       title: 'Monthly Salary & Split Expenses',
       subtitle: snapshot.monthMeta.monthLabel,
+    },
+    dashboard: {
+      title: 'Financial Dashboard',
+      subtitle: `${snapshot.monthMeta.monthLabel} • Complete Overview`,
     },
     calendar: {
       title: 'Calendar & Passbook',
@@ -1176,6 +1182,16 @@ export function App() {
               onSetPocketCash={handleSetPocketCash}
               onToggleIncludePocketCash={handleToggleIncludePocketCash}
               onAddDailyExpense={handleAddDailyExpense}
+            />
+          )}
+
+          {activeNav === 'dashboard' && (
+            <DashboardView
+              state={state}
+              snapshot={snapshot}
+              accountsSnapshot={accountsSnapshot}
+              onNavigate={setActiveNav}
+              onOpenQuickTransaction={(tab) => setModalConfig({ date: getTodayISO(), tab })}
             />
           )}
 
